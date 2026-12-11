@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 视频广告 · 策展放映厅</title>
+  <style>
+    :root {
+      --canvas: #f8f8f6;
+      --paper: #ffffff;
+      --paper-glass: rgba(255, 255, 255, 0.72);
+      --ink: #111827;
+      --ink-soft: #525d70;
+      --ink-faint: #94a0b4;
+      --hairline: rgba(17, 24, 39, 0.07);
+      --accent: #0158f8;
+      --accent-soft: rgba(1, 88, 248, 0.08);
+      --codex: #0f766e;
+      --codex-soft: rgba(15, 118, 110, 0.09);
+      --gemini: #0158f8;
+      --gemini-soft: rgba(1, 88, 248, 0.09);
+      --sig-r: #eb141c;
+      --sig-y: #fdab02;
+      --sig-g: #029a36;
+      --shadow-float: 0 24px 60px rgba(17, 24, 39, 0.08), 0 4px 16px rgba(17, 24, 39, 0.04);
+      --shadow-device: 0 28px 64px rgba(15, 23, 42, 0.14), 0 6px 18px rgba(15, 23, 42, 0.06);
+      --shadow-pill: 0 6px 20px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(960px 640px at 82% -8%, rgba(1, 88, 248, 0.075), transparent 62%),
+        radial-gradient(760px 580px at 16% 108%, rgba(253, 171, 2, 0.07), transparent 60%),
+        radial-gradient(640px 520px at 56% 52%, rgba(2, 154, 54, 0.035), transparent 65%),
+        var(--canvas);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============== GALLERY SHELL ============== */
+    .gallery {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      height: 100vh;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 24px 28px;
+      gap: 28px;
+      overflow: hidden;
+    }
+
+    /* ============== LEFT PROGRAM RAIL ============== */
+    .program {
+      display: flex;
+      flex-direction: column;
+      background: var(--paper-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 26px;
+      box-shadow: var(--shadow-float);
+      padding: 26px 18px 20px;
+      overflow: hidden;
+    }
+
+    .program-head {
+      padding: 0 10px 20px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 10px;
+    }
+
+    .tri-dot {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .tri-dot i {
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .tri-dot i:nth-child(1) { background: var(--sig-r); }
+    .tri-dot i:nth-child(2) { background: var(--sig-y); }
+    .tri-dot i:nth-child(3) { background: var(--sig-g); }
+
+    .program-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .program-sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .program-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 2px 6px;
+    }
+    .program-nav::-webkit-scrollbar { width: 4px; }
+    .program-nav::-webkit-scrollbar-thumb {
+      background: rgba(17, 24, 39, 0.12);
+      border-radius: 99px;
+    }
+
+    .chapter {
+      margin-bottom: 20px;
+    }
+    .chapter:last-child { margin-bottom: 0; }
+
+    .chapter-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 9px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .chapter-skill {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-faint);
+    }
+
+    .entry {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      margin-bottom: 3px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .entry:hover {
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+    }
+
+    .entry.active {
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 6px 18px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
+    }
+
+    .entry-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-faint);
+      width: 20px;
+      flex-shrink: 0;
+      transition: color 0.18s;
+    }
+    .entry.active .entry-num {
+      color: var(--accent);
+    }
+
+    .entry-name {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .entry-tag {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      letter-spacing: 0.01em;
+    }
+    .tag-orange { color: #c2410c; background: #fff7ed; }
+    .tag-indigo { color: #4338ca; background: #eef2ff; }
+    .tag-blue   { color: #1d4ed8; background: #eff6ff; }
+    .tag-green  { color: #047857; background: #ecfdf5; }
+    .tag-cyan   { color: #0e7490; background: #ecfeff; }
+    .tag-violet { color: #6d28d9; background: #f5f3ff; }
+    .tag-rose   { color: #be123c; background: #fff1f2; }
+    .tag-amber  { color: #b45309; background: #fffbeb; }
+    .tag-teal   { color: #0f766e; background: #f0fdfa; }
+
+    .program-foot {
+      padding: 14px 10px 0;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-faint);
+      flex-shrink: 0;
+    }
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: rgba(17, 24, 39, 0.05);
+      border-radius: 5px;
+      padding: 2px 5px;
+      color: var(--ink-soft);
+    }
+
+    /* ============== RIGHT SCREENING STAGE ============== */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      padding: 6px 8px;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 4px 8px 18px;
+      flex-shrink: 0;
+    }
+
+    .stage-heading {
+      min-width: 0;
+    }
+
+    .stage-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-faint);
+      margin-bottom: 6px;
+    }
+
+    .stage-title {
+      font-size: 28px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.18;
+    }
+
+    .stage-lead {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+      max-width: 680px;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-pill);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .circle-btn:hover {
+      transform: translateY(-1px);
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Stage Content Area */
+    .stage-canvas {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 8px 14px;
+    }
+
+    .fade-in {
+      animation: stageFade 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes stageFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Sculptural Light Device Frame */
+    .device-shell {
+      position: relative;
+      padding: 10px;
+      border-radius: 34px;
+      background: linear-gradient(155deg, #ffffff 0%, #eef2f7 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-device);
+    }
+
+    .device-bezel {
+      position: relative;
+      border-radius: 25px;
+      overflow: hidden;
+      background: #0c1220;
+      aspect-ratio: 9 / 16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .device-bezel video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #0c1220;
+    }
+
+    /* ===== DUAL SCREENING (2 AUTHORS SIDE-BY-SIDE) ===== */
+    .dual-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+    }
+
+    .dual-grid {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 44px;
+      width: 100%;
+    }
+
+    .dual-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dual-col .device-bezel {
+      height: min(62vh, 560px);
+    }
+
+    .maker-placard {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .maker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .maker-pill.codex {
+      color: var(--codex);
+      background: var(--codex-soft);
+    }
+    .maker-pill.gemini {
+      color: var(--gemini);
+      background: var(--gemini-soft);
+    }
+    .maker-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .meta-caption {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-faint);
+    }
+
+    .dl-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      text-decoration: none;
+      padding: 3px 8px;
+      border-radius: 999px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .dl-link:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* ===== SINGLE SCREENING (1 AUTHOR) ===== */
+    .single-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .single-stage .device-bezel {
+      height: min(67vh, 610px);
+    }
+
+    .editorial-card {
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .editorial-brand {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .editorial-copy {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--ink-soft);
+    }
+
+    .editorial-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--hairline);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    /* Floating Control Capsule */
+    .control-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow-pill);
+    }
+
+    .cap-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s, transform 0.15s;
+    }
+    .cap-btn:hover {
+      background: rgba(17, 24, 39, 0.055);
+    }
+    .cap-btn.primary {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .cap-btn.primary:hover {
+      background: #1f2937;
+    }
+    .cap-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .cap-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--hairline);
+      margin: 0 2px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .gallery {
+        grid-template-columns: 270px 1fr;
+        padding: 16px;
+        gap: 18px;
+      }
+      .dual-grid { gap: 22px; }
+      .dual-col .device-bezel { height: min(56vh, 480px); }
+      .single-stage { gap: 28px; }
+    }
+
+    @media (max-width: 860px) {
+      .gallery {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+      .program {
+        max-height: 44vh;
+      }
+      .stage { height: auto; overflow: visible; }
+      .dual-grid, .single-stage {
+        flex-direction: column;
+        align-items: center;
+      }
+      .editorial-card { max-width: 440px; text-align: center; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="gallery">
+    <!-- LEFT: CLEAN 2-LEVEL GALLERY PROGRAM -->
+    <aside class="program">
+      <div class="program-head">
+        <div class="eyebrow">
+          <span class="tri-dot" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>SOP SCREENING ROOM</span>
+        </div>
+        <div class="program-title">AI 视频广告展厅</div>
+        <div class="program-sub">按 Skill 分类 · 15 组双作者同屏对比</div>
+      </div>
+
+      <nav class="program-nav" id="programNav" aria-label="成片目录"></nav>
+
+      <div class="program-foot">
+        <span>快捷键 <kbd>↑</kbd> <kbd>↓</kbd> 切换 · <kbd>Space</kbd> 播放</span>
+        <span>30 支预览</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT: EDITORIAL SCREENING STAGE -->
+    <main class="stage">
+      <header class="stage-top">
+        <div class="stage-heading">
+          <div class="stage-kicker" id="stageKicker"></div>
+          <h1 class="stage-title" id="stageTitle"></h1>
+          <p class="stage-lead" id="stageLead"></p>
+        </div>
+        <div class="nav-pills">
+          <button class="circle-btn" id="prevBtn" title="上一个场景 (↑)" aria-label="上一个场景">←</button>
+          <button class="circle-btn" id="nextBtn" title="下一个场景 (↓)" aria-label="下一个场景">→</button>
+        </div>
+      </header>
+
+      <section class="stage-canvas" id="stageCanvas"></section>
+    </main>
+  </div>
+
+  <script>
+    // 2-level program grouped by Skill name:
+    // 1. remotion-ad-video-skill (4 brands)
+    // 2. fb-ad-video-studio (LUNAPSE across 6 ad styles)
+    const CHAPTERS = [
+      {
+        id: "remotion-ad-video-skill",
+        title: "remotion-ad-video-skill",
+        subtitle: "9 个场景",
+        kickerMeta: "跨行业试片",
+        skill: "remotion-ad-video-skill",
+        items: [
+          {
+            id: "stanley",
+            title: "Stanley 水杯广告",
+            tag: "实物消费品",
+            tagTone: "orange",
+            brand: "Stanley Quencher H2.0",
+            lead: "英文竖屏获客试片（Grab. Sip. Go.），用官网 30oz Salt Ribbon 透明实拍图串联整杯、手柄、吸管与容量卖点。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-Stanley水杯广告.mp4",
+                meta: "540×960 · 30fps · 20.0s · 1.2 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-Stanley水杯广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.3 MB"
+              }
+            ]
+          },
+          {
+            id: "weaver",
+            title: "Weaver 品牌广告",
+            tag: "财税审计",
+            tagTone: "indigo",
+            brand: "Weaver",
+            lead: "英文竖屏品牌试片，以「复杂线结经由对话化为清晰路径」串联 Assurance、Tax、Advisory 三大服务理念。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-Weaver品牌广告.mp4",
+                meta: "540×960 · 30fps · 20.0s · 1.5 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-Weaver品牌广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.3 MB"
+              }
+            ]
+          },
+          {
+            id: "yonyou",
+            title: "用友 YonSuite CRM",
+            tag: "B2B SaaS",
+            tagTone: "blue",
+            brand: "用友 YonSuite CRM",
+            lead: "中文竖屏试片，创意「散乱线索归位」，基于用友公开页面的四项管理场景定制流程动画。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-用友CRM广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.3 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-用友CRM广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.6 MB"
+              }
+            ]
+          },
+          {
+            id: "remotion-lunapse",
+            title: "贯月科技 LUNAPSE",
+            tag: "出海营销",
+            tagTone: "green",
+            brand: "贯月科技 LUNAPSE",
+            lead: "基于 Remotion 广告技能全新制作的贯月科技 LUNAPSE 竖屏品牌广告（Codex 20s vs Gemini 15s 双版同屏对比）。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-贯月科技LUNAPSE广告.mp4",
+                meta: "540×960 · 30fps · 20.0s · 1.5 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-贯月科技LUNAPSE广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.6 MB"
+              }
+            ]
+          },
+          {
+            id: "ecoflow",
+            title: "EcoFlow 储能广告",
+            tag: "智能硬件",
+            tagTone: "cyan",
+            brand: "EcoFlow 正浩",
+            lead: "基于 EcoFlow 官网便携储能电源产品线制作的英文竖屏广告，突出大功率输出、快充与户外/备电硬核特写。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-EcoFlow储能广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.6 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-EcoFlow储能广告.mp4",
+                meta: "540×960 · 30fps · 16.5s · 3.5 MB"
+              }
+            ]
+          },
+          {
+            id: "insta360",
+            title: "Insta360 影像广告",
+            tag: "3C 电子",
+            tagTone: "violet",
+            brand: "Insta360 影石",
+            lead: "基于 Insta360 官网旗舰运动/全景相机制作的英文竖屏广告，强调防抖画质、创意视角与快节奏运动剪辑。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-Insta360影像广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 3.8 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-Insta360影像广告.mp4",
+                meta: "540×960 · 30fps · 16.0s · 3.7 MB"
+              }
+            ]
+          },
+          {
+            id: "jinkosolar",
+            title: "晶科能源光伏广告",
+            tag: "工业制造",
+            tagTone: "amber",
+            brand: "晶科能源 JinkoSolar",
+            lead: "面向 B2B 光伏工程与企业客户的中文竖屏广告，聚焦 N 型高效光伏组件与全球领先出货实力。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-晶科能源光伏广告.mp4",
+                meta: "540×960 · 30fps · 18.0s · 2.3 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-晶科能源光伏广告.mp4",
+                meta: "540×960 · 30fps · 16.5s · 4.0 MB"
+              }
+            ]
+          },
+          {
+            id: "glossier",
+            title: "Glossier 美妆广告",
+            tag: "美妆个护",
+            tagTone: "rose",
+            brand: "Glossier",
+            lead: "DTC 极简美学美妆护肤英文竖屏广告，对比两位 AI 导演对柔和高级感与种草节奏的把控。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-Glossier美妆广告.mp4",
+                meta: "540×960 · 30fps · 15.0s · 1.6 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-Glossier美妆广告.mp4",
+                meta: "540×960 · 30fps · 16.5s · 2.7 MB"
+              }
+            ]
+          },
+          {
+            id: "ai-self-intro",
+            title: "AI 自我介绍（彩蛋）",
+            tag: "自我介绍",
+            tagTone: "teal",
+            brand: "Codex vs Gemini",
+            lead: "特别加演彩蛋：让 Codex 和猫猫（Gemini）各自用 Remotion 拍一支「介绍自己」的竖屏短片，风格反差拉满！",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "remotion-ad-video-skill-codex-AI自我介绍.mp4",
+                meta: "540×960 · 30fps · 18.0s · 2.2 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "remotion-ad-video-skill-gemini-AI自我介绍.mp4",
+                meta: "540×960 · 30fps · 17.5s · 4.2 MB"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "fb-ad-video-studio",
+        title: "fb-ad-video-studio",
+        subtitle: "LUNAPSE · 6 风格",
+        kickerMeta: "LUNAPSE 风格模板",
+        skill: "fb-ad-video-studio",
+        items: [
+          {
+            id: "lunapse-imessage",
+            title: "iMessage 模拟对话",
+            tag: "对话安利",
+            tagTone: "cyan",
+            brand: "贯月科技 LUNAPSE",
+            lead: "老板同行私信安利视角，围绕「按合格询盘付费、无前置费、贸贸 MA 自动拦截垃圾线索」展开模拟对话。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-iMessage模拟对话.mp4",
+                meta: "480×854 · 15fps · 25.0s · 304 KB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-iMessage模拟对话.mp4",
+                meta: "480×854 · 15fps · 14.5s · 412 KB"
+              }
+            ]
+          },
+          {
+            id: "lunapse-motion",
+            title: "纯动效字体广告",
+            tag: "动态字体",
+            tagTone: "blue",
+            brand: "贯月科技 LUNAPSE",
+            lead: "纯动态字体与几何动效节奏：Hook → 痛点 → 解决方案 → 真实案例数据 → LUNAPSE 三色 E 结尾 Lockup。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-纯动效字体广告.mp4",
+                meta: "480×854 · 15fps · 18.0s · 208 KB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-纯动效字体广告.mp4",
+                meta: "480×854 · 15fps · 18.0s · 612 KB"
+              }
+            ]
+          },
+          {
+            id: "lunapse-top5",
+            title: "Top5 卖点快切",
+            tag: "盘点清单",
+            tagTone: "violet",
+            brand: "贯月科技 LUNAPSE",
+            lead: "高留存盘点节奏：用 5 个硬标准拆解出海投流避坑指南（0 询盘 0 服务费、72h 验收、账户直付、真本地化、贸贸 MA）。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-Top5卖点快切.mp4",
+                meta: "480×854 · 15fps · 24.0s · 216 KB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-Top5卖点快切.mp4",
+                meta: "480×854 · 15fps · 24.0s · 648 KB"
+              }
+            ]
+          },
+          {
+            id: "lunapse-revid",
+            title: "AI 场景故事流",
+            tag: "故事快切",
+            tagTone: "rose",
+            brand: "贯月科技 LUNAPSE",
+            lead: "全屏 AI 场景底图配合大号动效字幕快切，讲述制造工厂从烧钱买无效点击到合格询盘暴涨的真实逆袭故事。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-AI场景故事流.mp4",
+                meta: "480×854 · 15fps · 24.0s · 2.2 MB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-AI场景故事流.mp4",
+                meta: "480×854 · 15fps · 24.6s · 1.6 MB"
+              }
+            ]
+          },
+          {
+            id: "lunapse-split",
+            title: "上下分屏对比",
+            tag: "痛点对比",
+            tagTone: "amber",
+            brand: "贯月科技 LUNAPSE",
+            lead: "上半屏痛点 vs 下半屏证据，中缝字幕带贯穿对比传统海外代投与贯月「贸贸 MA」实时核验入库。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-上下分屏对比.mp4",
+                meta: "480×854 · 15fps · 24.0s · 320 KB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-上下分屏对比.mp4",
+                meta: "480×854 · 15fps · 15.0s · 396 KB"
+              }
+            ]
+          },
+          {
+            id: "lunapse-whiteboard",
+            title: "手绘白板动画",
+            tag: "白板讲解",
+            tagTone: "teal",
+            brand: "贯月科技 LUNAPSE",
+            lead: "采用独立手绘白板渲染引擎（非 HyperFrames）：马克笔先描线稿再上色，完整演绎出海获客故事与信任背书卡。",
+            videos: [
+              {
+                maker: "codex",
+                label: "Codex",
+                file: "fb-ad-video-studio-codex-手绘白板动画.mp4",
+                meta: "480×854 · 15fps · 24.0s · 340 KB"
+              },
+              {
+                maker: "gemini",
+                label: "Gemini",
+                file: "fb-ad-video-studio-gemini-手绘白板动画.mp4",
+                meta: "480×854 · 15fps · 26.5s · 764 KB"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // Flatten with chapter metadata for quick lookup & keyboard navigation
+    const FLAT = [];
+    CHAPTERS.forEach((ch) => {
+      ch.items.forEach((item) => {
+        FLAT.push({ ...item, chapterTitle: ch.title, kickerMeta: ch.kickerMeta, skill: ch.skill });
+      });
+    });
+
+    const state = {
+      activeId: FLAT[0].id,
+      loop: true,
+      rate: 1
+    };
+
+    const mediaUrl = (file) => "./" + encodeURIComponent(file) + "?v=2";
+
+    function getActiveVideos() {
+      return Array.from(document.querySelectorAll("#stageCanvas video"));
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("programNav");
+      let html = "";
+      let seq = 0;
+
+      for (const ch of CHAPTERS) {
+        html += `
+          <div class="chapter">
+            <div class="chapter-label">
+              <span>${ch.title}</span>
+              <span class="chapter-skill">${ch.subtitle}</span>
+            </div>
+        `;
+        for (const item of ch.items) {
+          seq += 1;
+          const num = String(seq).padStart(2, "0");
+          const active = item.id === state.activeId ? "active" : "";
+          const tagHtml = `<span class="entry-tag tag-${item.tagTone}">${item.tag}</span>`;
+
+          html += `
+            <button class="entry ${active}" data-id="${item.id}">
+              <span class="entry-num">${num}</span>
+              <span class="entry-name">${item.title}</span>
+              ${tagHtml}
+            </button>
+          `;
+        }
+        html += `</div>`;
+      }
+
+      nav.innerHTML = html;
+      nav.querySelectorAll(".entry").forEach((btn) => {
+        btn.addEventListener("click", () => selectItem(btn.dataset.id, true));
+      });
+    }
+
+    function renderStage(autoplay = false) {
+      const item = FLAT.find((x) => x.id === state.activeId) || FLAT[0];
+      const isDual = item.videos.length > 1;
+
+      document.getElementById("stageKicker").textContent =
+        `${item.skill}  ·  ${item.tag}${isDual ? "  ·  Codex vs Gemini 同屏对比" : ""}`;
+      document.getElementById("stageTitle").textContent = item.title;
+      document.getElementById("stageLead").textContent = item.lead;
+
+      const canvas = document.getElementById("stageCanvas");
+
+      if (isDual) {
+        const colsHtml = item.videos
+          .map((v, i) => {
+            const url = mediaUrl(v.file);
+            return `
+              <div class="dual-col">
+                <div class="maker-placard">
+                  <span class="maker-pill ${v.maker}">${v.label}</span>
+                  <span class="meta-caption">${v.meta}</span>
+                  <a class="dl-link" href="${url}" download="${v.file}" title="下载 MP4">下载</a>
+                </div>
+                <div class="device-shell">
+                  <div class="device-bezel">
+                    <video id="dualVid${i}" src="${url}" controls playsinline preload="metadata"></video>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        canvas.innerHTML = `
+          <div class="dual-stage fade-in">
+            <div class="dual-grid">${colsHtml}</div>
+            <div class="control-capsule">
+              <button class="cap-btn primary" id="syncPlayBtn">▶ 同步播放</button>
+              <button class="cap-btn" id="syncPauseBtn">⏸ 暂停</button>
+              <button class="cap-btn" id="syncReplayBtn">↺ 同步重播</button>
+              <span class="cap-sep"></span>
+              <button class="cap-btn ${state.loop ? "active" : ""}" id="loopBtn">∞ 循环</button>
+              <button class="cap-btn ${state.rate === 1 ? "active" : ""}" data-rate="1">1.0x</button>
+              <button class="cap-btn ${state.rate === 1.25 ? "active" : ""}" data-rate="1.25">1.25x</button>
+              <button class="cap-btn ${state.rate === 1.5 ? "active" : ""}" data-rate="1.5">1.5x</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const v = item.videos[0];
+        const url = mediaUrl(v.file);
+        const metaParts = v.meta.split(" · ");
+
+        canvas.innerHTML = `
+          <div class="single-stage fade-in">
+            <div class="dual-col">
+              <div class="device-shell">
+                <div class="device-bezel">
+                  <video id="singleVid" src="${url}" controls playsinline preload="metadata"></video>
+                </div>
+              </div>
+            </div>
+
+            <div class="editorial-card">
+              <div class="editorial-brand">${item.brand}</div>
+              <div>
+                <span class="maker-pill ${v.maker}">${v.label} 制作</span>
+              </div>
+              <p class="editorial-copy">${item.lead}</p>
+              <div class="editorial-meta">
+                ${metaParts.map((m) => `<span class="meta-pill">${m}</span>`).join("")}
+              </div>
+              <div class="control-capsule" style="align-self: flex-start;">
+                <button class="cap-btn primary" id="syncPlayBtn">▶ 播放</button>
+                <button class="cap-btn" id="syncReplayBtn">↺ 重播</button>
+                <button class="cap-btn ${state.loop ? "active" : ""}" id="loopBtn">∞ 循环</button>
+                <span class="cap-sep"></span>
+                <a class="cap-btn" href="${url}" download="${v.file}">⬇ 下载</a>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Apply loop & playback rate to all active videos
+      const vids = getActiveVideos();
+      vids.forEach((vid) => {
+        vid.loop = state.loop;
+        vid.playbackRate = state.rate;
+      });
+
+      if (autoplay) {
+        vids.forEach((vid) => vid.play().catch(() => {}));
+      }
+
+      // Bind stage capsule controls
+      const playBtn = document.getElementById("syncPlayBtn");
+      const pauseBtn = document.getElementById("syncPauseBtn");
+      const replayBtn = document.getElementById("syncReplayBtn");
+      const loopBtn = document.getElementById("loopBtn");
+
+      if (playBtn) {
+        playBtn.addEventListener("click", () => {
+          getActiveVideos().forEach((v) => v.play().catch(() => {}));
+        });
+      }
+      if (pauseBtn) {
+        pauseBtn.addEventListener("click", () => {
+          getActiveVideos().forEach((v) => v.pause());
+        });
+      }
+      if (replayBtn) {
+        replayBtn.addEventListener("click", () => {
+          getActiveVideos().forEach((v) => {
+            v.currentTime = 0;
+            v.play().catch(() => {});
+          });
+        });
+      }
+      if (loopBtn) {
+        loopBtn.addEventListener("click", () => {
+          state.loop = !state.loop;
+          getActiveVideos().forEach((v) => (v.loop = state.loop));
+          loopBtn.classList.toggle("active", state.loop);
+        });
+      }
+
+      canvas.querySelectorAll("[data-rate]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.rate = parseFloat(btn.dataset.rate);
+          getActiveVideos().forEach((v) => (v.playbackRate = state.rate));
+          canvas.querySelectorAll("[data-rate]").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+    }
+
+    function selectItem(id, autoplay = true) {
+      state.activeId = id;
+      history.replaceState(null, "", "#" + id);
+      renderNav();
+      renderStage(autoplay);
+      const activeEl = document.querySelector(`.entry[data-id="${id}"]`);
+      if (activeEl) activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+
+    function step(delta) {
+      const idx = FLAT.findIndex((x) => x.id === state.activeId);
+      const next = (idx + delta + FLAT.length) % FLAT.length;
+      selectItem(FLAT[next].id, true);
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => step(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => step(1));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        const vids = getActiveVideos();
+        if (!vids.length) return;
+        const allPaused = vids.every((v) => v.paused);
+        vids.forEach((v) => (allPaused ? v.play().catch(() => {}) : v.pause()));
+      }
+    });
+
+    const hashId = location.hash.replace(/^#/, "");
+    if (FLAT.some((x) => x.id === hashId)) {
+      state.activeId = hashId;
+    }
+
+    renderNav();
+    renderStage(false);
+  </script>
+</body>
+</html>
